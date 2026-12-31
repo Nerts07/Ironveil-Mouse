@@ -8,7 +8,9 @@ macOS changes what a mouse sends. It counts a slow notch of the wheel as a tenth
 - **Exact movement:** every step of the mouse counts the same, without acceleration.
 - **Your choice:** invert the wheel for games and apps apart, choose how far a notch goes, and use the wheel in games while Shift is held.
 
-Trackpads and Apple's own mice stay as they are.
+- **Trackpad in games:** a short swipe is one step, and a longer one goes on at an even pace. In all other apps, the trackpad stays as it is.
+
+The movement of trackpads and of Apple's own mice stays as it is.
 
 ## Install
 
@@ -20,7 +22,7 @@ It needs a Mac with Apple silicon and macOS 15 or later.
 
 ## What it sees
 
-The app asks macOS for turns of the wheel only: no keys, no clicks. It asks GitHub for a new version every six hours and sends nothing else.
+The app asks macOS for scrolling only: no keys, no clicks. It asks GitHub for a new version every six hours and sends nothing else.
 
 ## Build it yourself
 

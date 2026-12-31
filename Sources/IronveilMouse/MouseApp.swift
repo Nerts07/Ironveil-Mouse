@@ -18,8 +18,8 @@ private struct MouseMenu: View {
 
     var body: some View {
         @Bindable var model = model
-        if model.steadyWheel && !model.isAllowed {
-            Button("Allow the wheel to be corrected…", action: show)
+        if model.needsPermission {
+            Button("Allow scrolling to be corrected…", action: show)
             Divider()
         }
         Picker("Exact movement", selection: $model.movement) { ForEach(MouseModel.Movement.allCases, id: \.self) { Text($0.name).tag($0) } }
@@ -29,6 +29,7 @@ private struct MouseMenu: View {
             Toggle("Invert scrolling in apps", isOn: $model.invertsInApps)
         }
         .disabled(!model.steadyWheel)
+        Toggle("Trackpad steps in games", isOn: $model.trackpadSteps)
         if let front = model.front {
             Divider()
             Toggle("\(front.name) is a game", isOn: $model.frontIsGame)

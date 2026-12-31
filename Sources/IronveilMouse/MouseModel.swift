@@ -11,6 +11,8 @@ final class MouseModel {
         let name: String, key: String
         /// What `GameFinder` thinks about it.
         let looksLikeGame: Bool
+        /// Whether Ironveil itself makes steps of the swipes in it, with its own settings.
+        let hasOwnSwipes: Bool
     }
 
     enum Movement: String, CaseIterable {
@@ -25,7 +27,11 @@ final class MouseModel {
     var invertsInGames = saved("invertsInGames", false) { didSet { save(invertsInGames, "invertsInGames") } }
     var invertsInApps = saved("invertsInApps", false) { didSet { save(invertsInApps, "invertsInApps") } }
     var shiftWorksInGames = saved("shiftWorksInGames", true) { didSet { save(shiftWorksInGames, "shiftWorksInGames") } }
-    /// Whether the field for trying the wheel shows what a game gets.
+    /// Whether a swipe on the trackpad is one step in games.
+    var trackpadSteps = saved("trackpadSteps", true) { didSet { save(trackpadSteps, "trackpadSteps") } }
+    var trackpadPace = Pace(rawValue: saved("trackpadPace", Pace.normal.rawValue)) ?? .normal { didSet { save(trackpadPace.rawValue, "trackpadPace") } }
+    var invertsTrackpad = saved("invertsTrackpad", false) { didSet { save(invertsTrackpad, "invertsTrackpad") } }
+    /// Whether the field for trying shows what a game gets.
     var triesAsGame = true { didSet { apply() } }
     /// Where the player knows better than `GameFinder`, by the path or identifier of the program.
     private var decided = saved("games", [String: Bool]()) { didSet { save(decided, "games") } }
@@ -92,6 +98,9 @@ final class MouseModel {
         wheel.stop()
         mouse.set(isOn: false)
     }
+
+    /// Whether something is wanted that needs the permission.
+    var needsPermission: Bool { (steadyWheel || trackpadSteps) && !isAllowed }
 
     var frontIsGame: Bool {
         get { front.map { decided[$0.key] ?? $0.looksLikeGame } ?? false }
@@ -163,7 +172,7 @@ final class MouseModel {
             let info = app.bundleURL.flatMap { Bundle(url: $0)?.infoDictionary } ?? [:]
             front = FrontApp(
                 name: app.localizedName ?? "This app", key: app.bundleIdentifier ?? program?.path ?? "",
-                looksLikeGame: GameFinder.isGame(program: program, info: info))
+                looksLikeGame: GameFinder.isGame(program: program, info: info), hasOwnSwipes: GameFinder.isWindowsGameOfIronveil(program))
         }
         apply()
     }
@@ -173,10 +182,12 @@ final class MouseModel {
         // Again each time, because Ironveil or macOS may have changed the mouse meanwhile.
         let isExact = movement == .always || movement == .games && frontIsGame && !isMine
         if isExact || mouse.isOn { mouse.set(isOn: isExact) }
-        wheel.feel = inGame
+        let feel: Wheel.Feel = inGame
             ? .init(lines: linesInGames, isInverted: invertsInGames, shiftTurns: !shiftWorksInGames)
             : .init(lines: linesInApps, isInverted: invertsInApps)
-        if steadyWheel && isAllowed { isAllowed = wheel.start() } else { wheel.stop() }
+        let swipes = trackpadSteps && inGame && (isMine || front?.hasOwnSwipes != true)
+        wheel.wish = .init(wheel: steadyWheel ? feel : nil, swipes: swipes ? .init(pace: trackpadPace, isInverted: invertsTrackpad, lines: linesInGames) : nil)
+        if (steadyWheel || trackpadSteps) && isAllowed { isAllowed = wheel.start() } else { wheel.stop() }
     }
 
     /// macOS does not say when the player has allowed it, or has taken it back. So this looks now and then.

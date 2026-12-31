@@ -1,4 +1,5 @@
 import AppKit
+import MouseCore
 import SwiftUI
 
 extension Color {
@@ -14,9 +15,9 @@ struct MouseView: View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 0) {
             Text("Ironveil Mouse").font(.system(size: 26, weight: .heavy).width(.expanded)).accessibilityAddTraits(.isHeader)
-            Text("For your mouse, in every game and app. Trackpads stay as they are.")
+            Text("For your mouse and trackpad, in every game and app.")
                 .font(.system(size: 13)).foregroundStyle(.secondary).padding(.top, 4).padding(.bottom, 14)
-            if model.steadyWheel && !model.isAllowed { permission.padding(.bottom, 10) }
+            if model.needsPermission { permission.padding(.bottom, 10) }
             Choice("Exact movement", "Every step of the mouse counts the same. No acceleration.", $model.movement, MouseModel.Movement.allCases.map { ($0, $0.name) })
             Row("Steady wheel", "Each notch is the same, however fast you turn.", $model.steadyWheel)
             // Side by side, so that the window fits on a small display.
@@ -27,14 +28,24 @@ struct MouseView: View {
                     Choice("Steps for each notch", "1 suits nearly all.", $model.linesInGames, [1, 2, 3].map { ($0, "\($0)") })
                     Row("Works with Shift held", "macOS turns it sideways.", $model.shiftWorksInGames, line: false)
                 }
+                .disabled(!model.steadyWheel).opacity(model.steadyWheel ? 1 : 0.4)
                 VStack(alignment: .leading, spacing: 0) {
-                    Heading("Wheel in apps")
-                    Row("Invert scrolling", model.invertsInApps ? "Forward is down." : "Forward is up.", $model.invertsInApps)
-                    Choice("Lines for each notch", "Windows has 3.", $model.linesInApps, [1, 3, 5, 8].map { ($0, "\($0)") }, line: false)
+                    Heading("Trackpad in games")
+                    Row("One step for each swipe", "A long swipe goes on evenly.", $model.trackpadSteps)
+                    Group {
+                        Choice("Long swipes", "How fast steps follow.", $model.trackpadPace, Pace.allCases.map { ($0, $0.name) })
+                        Row("Invert swipes", model.invertsTrackpad ? "Fingers up is down." : "Fingers up is up.", $model.invertsTrackpad, line: false)
+                    }
+                    .disabled(!model.trackpadSteps).opacity(model.trackpadSteps ? 1 : 0.4)
                 }
             }
+            Heading("Wheel in apps")
+            HStack(alignment: .top, spacing: 36) {
+                Row("Invert scrolling", model.invertsInApps ? "Forward is down." : "Forward is up.", $model.invertsInApps, line: false).frame(maxWidth: .infinity)
+                Choice("Lines for each notch", "Windows has 3.", $model.linesInApps, [1, 3, 5, 8].map { ($0, "\($0)") }, line: false).frame(maxWidth: .infinity)
+            }
             .disabled(!model.steadyWheel).opacity(model.steadyWheel ? 1 : 0.4)
-            WheelTrial().padding(.vertical, 16)
+            WheelTrial().padding(.top, 8).padding(.bottom, 14)
             Line()
             HStack(alignment: .top, spacing: 36) {
                 Row("Open at login", model.loginNote ?? "So that it is always there.", $model.opensAtLogin, line: false)
@@ -64,9 +75,9 @@ struct MouseView: View {
     private var permission: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Allow the wheel to be corrected").font(.system(size: 14, weight: .bold))
+                Text("Allow scrolling to be corrected").font(.system(size: 14, weight: .bold))
                 Text("1. Open the list.\n2. Switch on Ironveil Mouse. If it is not there, drag this icon into the list.").font(.system(size: 12))
-                Text("The app only gets turns of the wheel: no keys, no clicks.").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text("The app only gets scrolling: no keys, no clicks.").font(.system(size: 12)).foregroundStyle(.secondary)
                 HStack {
                     Button("Open the list") { model.openPermissionList() }.buttonStyle(.borderedProminent).foregroundStyle(.black)
                     Button("Show in Finder") { model.showInFinder() }
@@ -106,13 +117,13 @@ private struct WheelTrial: View {
 
     private var field: some View {
         VStack(spacing: 4) {
-            Text(last ?? "Turn the wheel here").font(.system(size: 15, weight: .semibold)).monospacedDigit()
-            Text(last == nil ? "Each notch should show the same, however fast you turn." : "\(notches) in a row in this direction").font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(last ?? "Turn the wheel or swipe here").font(.system(size: 15, weight: .semibold)).monospacedDigit()
+            Text(last == nil ? "Each notch and each short swipe is one step in a game." : "\(notches) in a row in this direction").font(.system(size: 12)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity).frame(height: 70)
         .background(.white.opacity(0.06), in: .rect(cornerRadius: 12))
         .overlay(WheelCatcher { lines, isTrackpad in
-            guard !isTrackpad else { return (notches, last) = (1, "That was the trackpad") }
+            guard !isTrackpad else { return (notches, last) = (1, "The trackpad, as macOS sends it") }
             let text = "\(lines > 0 ? "Up" : "Down"), \(abs(lines).formatted(.number.precision(.fractionLength(0...1)))) \(abs(lines) == 1 ? "line" : "lines")"
             notches = last?.prefix(2) == text.prefix(2) ? notches + 1 : 1
             last = text
