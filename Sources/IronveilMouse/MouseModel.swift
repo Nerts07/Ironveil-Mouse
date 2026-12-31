@@ -34,10 +34,13 @@ final class MouseModel {
     private(set) var isAllowed = false
     /// The last program in front that is not this one.
     private(set) var front: FrontApp?
-    var opensAtLogin = SMAppService.mainApp.status == .enabled {
-        didSet { if opensAtLogin != oldValue { changeLogin() } }
+    /// What macOS says now, so that the switch never shows a wish that was not fulfilled.
+    private var isLoginItem = LoginItem().isOn
+    private(set) var loginNote: String?
+    var opensAtLogin: Bool {
+        get { isLoginItem }
+        set { changeLogin(newValue) }
     }
-    private(set) var loginProblem = false
 
     /// Whether a newer version may come without a question.
     var updatesItself = saved("updatesItself", true) {
@@ -70,6 +73,8 @@ final class MouseModel {
         }
         lookAtFront()
         waitForPermission()
+        LoginItem().refresh()
+        isLoginItem = LoginItem().isOn
         updates = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.look()
@@ -190,14 +195,18 @@ final class MouseModel {
         }
     }
 
-    private func changeLogin() {
+    private func changeLogin(_ isOn: Bool) {
+        let item = LoginItem()
         do {
-            if opensAtLogin { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            loginProblem = false
+            try item.set(isOn)
+            loginNote = nil
         } catch {
-            loginProblem = opensAtLogin
-            opensAtLogin = SMAppService.mainApp.status == .enabled
+            loginNote = error.localizedDescription
         }
+        isLoginItem = item.isOn
+        guard isOn, item.waitsForPlayer else { return }
+        loginNote = "Turn it on in System Settings, General, Login Items."
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     private static func saved<Value>(_ key: String, _ usual: Value) -> Value { UserDefaults.standard.object(forKey: key) as? Value ?? usual }

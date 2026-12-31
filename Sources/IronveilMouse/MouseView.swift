@@ -37,7 +37,7 @@ struct MouseView: View {
             WheelTrial().padding(.vertical, 16)
             Line()
             HStack(alignment: .top, spacing: 36) {
-                Row("Open at login", model.loginProblem ? "macOS did not allow it. Move the app into Applications first." : "So that it is always there.", $model.opensAtLogin, line: false)
+                Row("Open at login", model.loginNote ?? "So that it is always there.", $model.opensAtLogin, line: false)
                     .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 0) {
                     Row("Update by itself", updateLine, $model.updatesItself, line: false)

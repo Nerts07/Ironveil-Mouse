@@ -1,4 +1,5 @@
 import AppKit
+import MouseCore
 import SwiftUI
 
 /// A small app that stays in the menu bar and makes a mouse behave as on Windows.
@@ -55,7 +56,8 @@ final class MouseDelegate: NSObject, NSApplicationDelegate {
         model.start()
         // At login and after an update, it should be there without a word. The first time, there is something to allow.
         let settings = UserDefaults.standard
-        let isQuiet = settings.bool(forKey: "opensQuietly") || NSAppleEventManager.shared().currentAppleEvent?.isLogin == true
+        let isLogin = CommandLine.arguments.contains(LoginItem.word) || NSAppleEventManager.shared().currentAppleEvent?.isLogin == true
+        let isQuiet = settings.bool(forKey: "opensQuietly") || isLogin
         if !settings.bool(forKey: "wasOpened") || !isQuiet { showWindow() }
         settings.set(true, forKey: "wasOpened")
         settings.removeObject(forKey: "opensQuietly")
